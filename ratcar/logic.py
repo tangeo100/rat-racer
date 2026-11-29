@@ -19,6 +19,7 @@ def safety_filter(wheels, sonar_m):
     return (turn, -turn), True
 
 def reward(det, caught, blocked, action, prev_action):
+    """Compute the step reward from survival, detection, blockage, motion, and catch state."""
     r = C.R_ALIVE
     if det and C.ENGAGE_RANGE[0] <= det.proximity <= C.ENGAGE_RANGE[1]:
         r += C.R_ENGAGE

@@ -22,6 +22,7 @@ class Sonar:
                                 max_distance=C.SONAR_MAX_M, queue_len=3)
 
     def read(self):
+        """Return the sonar distance, scaled into the configured maximum range."""
         return self.s.distance * C.SONAR_MAX_M
 
 class NapeSensor:
@@ -35,6 +36,7 @@ class NapeSensor:
         self.button.when_held = self._held
 
     def _held(self):
+        """Latch the catch event and immediately stop both motors."""
         self.hit.set()
         self.on_press()
 
@@ -60,6 +62,7 @@ class Dispenser:
         self.servo.detach()  # no holding signal: less jitter and force
 
     def release(self):
+        """Open the dispenser briefly, then close and detach the servo."""
         try:
             self.servo.angle = C.SERVO_OPEN_DEG
             time.sleep(C.HATCH_OPEN_S)
@@ -83,6 +86,7 @@ class CatCamera:
         self.cam.start()
 
     def detect(self):
+        """Capture a frame and report the largest detected cat box as normalized observation data."""
         frame = self.cam.capture_array()
         res = self.model.predict(frame, imgsz=320, conf=C.CONFIDENCE,
                                  classes=[C.CAT_CLASS_ID], verbose=False)[0]

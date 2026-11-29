@@ -20,6 +20,7 @@ class ChaseEnv(gym.Env):
         self.state = StateBuilder()
 
     def reset(self, *, seed=None, options=None):
+        """Reset the room and agents at randomized positions, then return the initial observation."""
         super().reset(seed=seed)
         rng = self.np_random
         self.car = rng.uniform(0.5, ROOM - 0.5, 2)
@@ -39,12 +40,14 @@ class ChaseEnv(gym.Env):
         return self.state.update(det, self._sonar(), self.prev), {}
 
     def _sonar(self):
+        """Estimate clearance to the nearest wall in the car's forward direction."""
         d = np.array([np.cos(self.heading), np.sin(self.heading)])
         hits = [((ROOM if d[i] > 0 else 0) - self.car[i]) / d[i]
                 for i in range(2) if abs(d[i]) > 1e-6]
         return float(np.clip(min(hits), 0, C.SONAR_MAX_M))
 
     def _detect(self):
+        """Simulate cat visibility with field-of-view limits and sensor noise."""
         rel = self.cat - self.car
         ang = np.arctan2(rel[1], rel[0])
         # positive bearing = right side of the image
@@ -57,6 +60,7 @@ class ChaseEnv(gym.Env):
                          float(np.clip(prox + noise[1], 0, 1)))
 
     def step(self, action):
+        """Advance the car and cat for one control step and return Gym-style results."""
         action = np.asarray(action, np.float32)
         dt = 1.0 / C.CONTROL_HZ
         wheels, blocked = safety_filter(to_wheels(action), self._sonar())

@@ -6,6 +6,7 @@ from ratcar.sim import ChaseEnv
 from ratcar.policies import scripted_flee
 
 def evaluate(policy, episodes=50):
+    """Measure policy survival time and catch count across simulator episodes."""
     env, times, catches = ChaseEnv(), [], 0
     for ep in range(episodes):
         obs, _ = env.reset(seed=10_000 + ep)

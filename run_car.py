@@ -8,6 +8,7 @@ from ratcar.policies import scripted_flee
 from ratcar import hardware as hw
 
 def load_policy(path, explore):
+    """Load an SAC policy when provided, otherwise return the scripted flee policy."""
     if path is None:
         return scripted_flee
     from stable_baselines3 import SAC
@@ -15,6 +16,7 @@ def load_policy(path, explore):
     return lambda o: model.predict(o, deterministic=not explore)[0]
 
 def run_episode(policy, motors, sonar, nape, dispenser, camera, stop_pressed):
+    """Run one real-car episode, filter unsafe motion, and collect replay transitions."""
     motors.stop()
     input("Load or replace the food, put the car down, then press Enter")
     if nape.is_pressed():

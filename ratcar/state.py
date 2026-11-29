@@ -20,6 +20,7 @@ class StateBuilder:
         self.visible_prev = False
 
     def update(self, det, sonar_m, prev_action):
+        """Build the normalized observation and track detection changes and visibility loss."""
         dt = 1.0 / C.CONTROL_HZ
         d_bear = d_prox = 0.0
         if det is not None:
