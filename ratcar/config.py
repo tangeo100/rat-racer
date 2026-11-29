@@ -5,7 +5,7 @@ EPISODE_SECONDS = 60
 # Motor driver (e.g. TB6612FNG / L298N): (forward_pin, backward_pin)
 LEFT_MOTOR = (5, 6)
 RIGHT_MOTOR = (13, 19)
-MAX_SPEED = 0.6              # hard PWM cap, 0..1
+MAX_SPEED = 0.4              # hard PWM cap, 0..1
 
 # HC-SR04. ECHO is 5V: use a voltage divider before the Pi pin!
 SONAR_TRIG, SONAR_ECHO = 23, 24
