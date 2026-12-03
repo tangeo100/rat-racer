@@ -1,4 +1,32 @@
+# Python artifacts
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+*/dist/
+*/build/
+*.pth
+
+# Virtual environments
 .venv/
+.venv
+venv/
+venv
+
+# Environment / secrets
 .env
+*.env
+
+# OpenCode (uses global config — not local)
+.opencode/
+.opencode-config.json
+
+# Trained policies (generated output, tracked separately if needed)
+baseline_policy.zip
+policy_*.zip
+*_metadata.json
+
+# Test cache
+.pytest_cache/
+
+# Dashboard data/logs
+logs/

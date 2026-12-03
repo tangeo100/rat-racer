@@ -40,10 +40,10 @@ def run_episode(policy, motors, sonar, nape, dispenser, camera, stop_pressed):
                 break
             action = np.asarray(policy(obs), np.float32)
             wheels, blocked = safety_filter(to_wheels(action), sonar.read())
-            if not nape.caught():
-                motors.drive(*wheels)
-            if nape.caught():  # also covers a press during drive()
+            if nape.caught():
                 motors.stop()
+            else:
+                motors.drive(*wheels)
 
             det, _ = camera.detect()
             caught = nape.caught()

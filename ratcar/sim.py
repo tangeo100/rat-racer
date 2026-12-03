@@ -44,6 +44,8 @@ class ChaseEnv(gym.Env):
         d = np.array([np.cos(self.heading), np.sin(self.heading)])
         hits = [((ROOM if d[i] > 0 else 0) - self.car[i]) / d[i]
                 for i in range(2) if abs(d[i]) > 1e-6]
+        if not hits:
+            return float(C.SONAR_MAX_M)
         return float(np.clip(min(hits), 0, C.SONAR_MAX_M))
 
     def _detect(self):

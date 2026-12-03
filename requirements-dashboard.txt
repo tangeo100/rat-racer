@@ -1,0 +1,11 @@
+# Rat Racer Dashboard Dependencies
+# Install with: pip install -r requirements-dashboard.txt
+
+# Core dependencies (Flask web app)
+flask>=2.0.0
+numpy>=1.20.0
+pandas>=1.3.0
+matplotlib>=3.5.0
+
+# For Streamlit version (optional, for beautiful charts)
+streamlit>=1.10.0

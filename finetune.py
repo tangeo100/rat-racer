@@ -24,7 +24,7 @@ def load_episode_stats(log_path):
     total_reward = np.sum(data["reward"])
     avg_latency = np.mean(data["latency"]) if len(data["latency"]) > 0 else 0
     caught = bool(np.any(data["done"]))
-    aborted = not caught and log_path.endswith("_aborted") or data.get("aborted", False)
+    aborted = (not caught and log_path.endswith("_aborted")) or ("aborted" in data and bool(data["aborted"][0]))
     return {
         "total_reward": float(total_reward),
         "avg_latency": float(avg_latency * 1000),  # convert to ms
@@ -132,7 +132,7 @@ def main():
     print(f"Batch size (default): 256")
     
     start_time = time.time()
-    model.learn(total_timesteps=model.replay_buffer.size(), 
+    model.learn(total_timesteps=a.updates, 
                 batch_size=256,
                 progress_bar=True)
     
