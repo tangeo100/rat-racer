@@ -1,6 +1,15 @@
-# Rat Racer - Self-Driving Cat Catcher
+# Rat Racer - Self-Driving Cat Catcher 🐭
 
 A small autonomous vehicle that uses reinforcement learning to chase and catch cats. Built with cost-conscious, safety-first design principles.
+
+## 📚 Documentation Location
+
+All training documentation and workflow files are stored in:
+```
+/Desktop/Agents/Coding/.opencode/state/plans/rat-racer-training-guide.md
+```
+
+This keeps working repos clean while providing a central location for agent workflow outputs. The rat-racer repo README (this file) contains quick-reference training instructions.
 
 ## What You're Building
 
@@ -201,47 +210,234 @@ Comparisons: Old policy versus new policy performance on saved logs
 
 ---
 
-## Next Steps for Improvement
+## Training Guide
 
-1. Add side sonar sensors - implement obstacle detection left and right
-2. Multiple nape triggers - require simultaneous press on multiple points for safety
-3. Visual wall following - use camera to estimate wall position and stay safe
-4. Gradual speed ramping - RL learns smooth acceleration instead of max-speed jumps
+### Phase 1: Setup and Dependencies
+
+On laptop development machine:
+```bash
+pip install -r requirements-laptop.txt
+```
+
+On Raspberry Pi (deployment target):
+```bash
+sudo apt install python3-picamera2 python3-gpiozero python3-lgpio
+python3 -m venv --system-site-packages .venv && source .venv/bin/activate
+pip install -r requirements-pi.txt
+```
+
+### Phase 2: Train Baseline Policy in Simulator (~3-5 minutes)
+
+Navigate to repository root:
+```bash
+cd /path/to/rat-racer
+python train_baseline.py --steps 50000 --out baseline_policy --compare
+```
+
+Output produces `baseline_policy.zip` file containing trained SAC model.
+
+### Phase 3: Deploy to Hardware and Collect Episodes
+
+Upload policy file to Raspberry Pi:
+```bash
+scp baseline_policy.zip pi@your-pi-ip:/path/to/rat-racer/
+```
+
+On Pi, test and collect episodes:
+```bash
+source .venv/bin/activate
+python run_car.py --policy baseline_policy.zip
+```
+
+Hardware operation sequence:
+1. Squeeze nape sensors to power on car
+2. Wait for cat to enter camera field of view  
+3. Cat triggers catch event via main area sensor
+4. Motors stop, system waits for safety timeout (SETTLE_S = 1.0)
+5. Food hatch servo opens and closes to release reward
+6. Press stop button or hold nape sensors to exit
+
+Episodes file as logs/*.npz for fine-tuning.
+```
+
+### Phase 4: Fine-Tune with Real Data
+
+Copy episode logs from Pi to laptop:
+```bash
+scp -r pi@your-pi-ip:/path/to/rat-racer/logs/ /local/path/to/logs/
+```
+
+Fine-tune policy on laptop:
+```bash
+python finetune.py --policy baseline_policy.zip \
+                    --logs-dir logs \
+                    --updates 2000 \
+                    --out policy_improved
+```
+
+Output produces `policy_improved.zip` file.
+
+### Phase 5: Evaluate Improved Policy
+
+Test on hardware:
+```bash
+python run_car.py --policy policy_improved.zip
+```
+
+Compare performance using generated metadata files.
 
 ---
 
-## Code Structure
+### Training Workflow Summary
 
-ratcar/ directory:
-  config.py - All tunables (speed, pins, rewards)
-  hardware.py - GPIOZero drivers (motors, sonar, camera, servo)
-  state.py - Observation builder (observation normalization)
-  logic.py - Action mapping and reward calculation
-  sim.py - 2D gymnasium environment for training
-  policies.py - Baseline scripted behavior and RL policies
-  __init__.py
+1. Train baseline in simulator: `python train_baseline.py --steps 50000`
+2. Deploy to Pi, collect episodes via `run_car.py --policy baseline_policy.zip`
+3. Copy logs to laptop: `scp -r pi-logs/ ./logs/`
+4. Fine-tune: `python finetune.py --policy baseline_policy.zip --updates 2000`
+5. Evaluate and collect additional episodes for next iteration
 
-tests/ directory: Unit tests for logic, config validation
-logs/ directory: Episode data (.npz files for fine-tuning)
-
-Key Functions:
-
-run_car.py - Main entry point for real car episodes
-train_sim.py - Train SAC policy in simulator
-finetune.py - Fine-tune on laptop with real episode logs
-ratcar/state.update() - Build normalized observation from raw sensor data
+**Expected Performance Progression:**
+- Baseline (scripted): 10-20% catch rate  
+- After simulator training: 25-40% catch rate
+- After ~1,000 real steps: 35-50% catch rate  
+- After ~5,000 real steps: 50-70% catch rate
 
 ---
 
-## Troubleshooting
+### Hardware Calibration
 
-Car won move: Check motor direction (test wheels off ground, swap PWM if needed), verify battery has enough voltage, confirm GPIO pins match config.py assignments.
+Add measurements to `ratcar/config.py` after first run:
 
-Sonar readings wrong: HC-SR04 ECHO outputs 5V - MUST use voltage divider! Check trigger pulse timing (should be approximately 10us low, wait for echo). Max range may differ from datasheet - measure with tape.
+```python
+CAR_TOP = 0.4              # Max speed in m/s at PWM 1.0 - measure on hardwood floor
+WHEELBASE = 0.12           # Distance between wheel motor centers in meters  
+SONAR_MAX_M = 5.0          # Maximum sonar range scale factor - calibrate with tape
+CATCH_RADIUS = 0.18        # Catch trigger distance from cat center - adjust based on testing
+CONFIDENCE = 0.4           # Cat detection confidence threshold - lower to 0.3 if needed
+```
 
-Cat not detected: Lower CONFIDENCE threshold in config, increase imgsz to 480 if detection poor, verify camera capture and model loading work.
+Measurement procedures:
+- CAR_TOP: Time car traveling 1 meter at full throttle on hardwood floor
+- WHEELBASE: Measure physical distance between left and right wheel motor centers
+- SONAR_MAX_M: Test maximum reliable sonar reading, calibrate with tape measurement
+- CATCH_RADIUS: Adjust based on observed catch trigger point during testing
 
-RL policy not improving: Check reward structure (catch penalty too harsh?), compare simulated vs real performance metrics, add more exploration with --explore flag initially.
+---
+
+### Safety Requirements
+
+- Physical power switch installed (watchdog timer recommended but optional)
+- Motor driver pull-down verified for hardware fail-safe operation
+- HC-SR04 ECHO pin outputs 5V - use voltage divider to convert to 3.3V before connecting to Pi GPIO
+- Test motor directions with wheels OFF ground before powering motors
+- Battery connections secure and properly insulated from accessible areas
+
+Cat welfare:
+- Speed limited to 0.4 m/s during training phase
+- Simulator approximates real-world physics - real distances differ from simulation
+- Sonar field-of-view limitations - side sensors required for wall avoidance during pivots  
+- Supervise all interactions; never leave unattended around cats or people
+
+---
+
+### Configuration Reference
+
+Motor parameters:
+```python
+LEFT_MOTOR = (5, 6)       # GPIO BCM pins for left motor (forward, backward)
+RIGHT_MOTOR = (13, 19)    # GPIO BCM pins for right motor (forward, backward)
+MAX_SPEED = 0.4           # PWM throttle maximum - hard cap from 0 to 1
+```
+
+Sensor configuration:
+```python
+SONAR_TRIG, SONAR_ECHO = 23, 24      # HC-SR04 trigger and echo pins
+STOP_DISTANCE_M = 0.20                # Obstacle avoidance threshold in meters
+NAPE_PIN = 21                         # Nape sensor GPIO pin (active LOW with comparator)
+NAPE_HOLD_S = 0.05                    # Minimum hold time to reject accidental bumps (seconds)
+SERVO_PIN = 18                        # Angular servo for food hatch control
+SERVO_CLOSED_DEG = 0                  # Servo closed position angle
+SERVO_OPEN_DEG = 90                   # Servo open position angle
+HATCH_OPEN_S = 1.0                    # Time to keep hatch open after catch release
+```
+
+Stop control:
+```python
+STOP_BUTTON = 26       # GPIO pin for physical stop button (connected to GND)
+```
+
+Reward configuration:
+```python
+R_ALIVE = 0.05                 # Survival reward per timestep  
+R_ENGAGE = 0.10                # Cat visible at optimal range bonus
+ENGAGE_RANGE = (0.3, 0.7)      # Proximity units for engagement threshold
+R_CAUGHT = -10.0               # Terminal penalty on catch event
+R_BLOCKED = -0.2               # Sonar obstacle detection penalty
+R_JERK = -0.02                 # Smoothness penalty for action changes
+```
+
+---
+
+### Troubleshooting
+
+Motor issues:
+- Car won't move: Verify motor direction by testing with wheels off ground; swap PWM pins if motors reverse
+- Check battery voltage has sufficient capacity under load  
+- Confirm GPIO pin assignments match `config.py` definitions
+
+Sonar calibration:
+- Readings incorrect: HC-SR04 ECHO outputs 5V - MUST use voltage divider to convert to 3.3V
+- Verify trigger pulse timing (approximately 10μs low, wait for echo return)
+- Maximum range may differ from datasheet specification - calibrate with physical tape measurement
+
+Camera detection:
+- Cat not detected in camera feed: Lower `CONFIDENCE` threshold in config to 0.3
+- Increase image processing resolution to 480px if detection quality poor
+- Verify camera capture stream and YOLO model loading function correctly before testing
+
+RL policy performance:
+- Policy not improving after training sessions: Check reward structure in logic.py - catch penalty may be too harsh (-10 is terminal event)
+- Compare simulated versus real performance metrics to identify discrepancies  
+- Add exploration during initial episodes with `--explore` flag to encourage varied behaviors
+
+Training buffer requirements:
+- "No episode logs found" error: Collect real episodes first via run_car.py; ensure at least 500 steps minimum before attempting fine-tuning
+- Training buffer too small warning: Collect more episodes - target 1,000+ total steps for stable fine-tuning results
+
+---
+
+### Code Structure Reference
+
+ratcar/ module structure:
+```
+ratcar/
+├── config.py        # All tunables (motor speeds, pins, rewards)
+├── hardware.py      # GPIOZero drivers (motors, sonar, camera, servo)
+├── state.py         # Observation builder and normalization functions  
+├── logic.py         # Action mapping to wheel control; reward calculation
+├── sim.py           # 2D gymnasium environment for simulator training
+├── policies.py      # Scripted baseline behavior and SAC policy loading
+└── __init__.py
+
+tests/               # Unit tests for logic functions, config validation
+logs/                # Episode data storage (npz files for fine-tuning)
+```
+
+Key functions:
+- `run_car.py`: Main entry point for real car episode execution
+- `train_sim.py`: Trains SAC policy in ChaseEnv simulator environment  
+- `finetune.py`: Merges real-world episode logs into replay buffer, retrains improved policy
+- `ratcar/state.update()`: Builds normalized observation vector from raw sensor data
+
+---
+
+### Training Documentation Location
+
+Comprehensive training documentation and progress tracking files stored here:
+- Main guide: `/Desktop/Agents/Coding/.opencode/state/plans/rat-racer-training-guide.md`
+- Cycle logs: Same directory under `plans/` subfolder
+
+Working repository maintains all code and scripts; agent workflow documentation stored separately.
 
 ---
 
@@ -249,4 +445,4 @@ RL policy not improving: Check reward structure (catch penalty too harsh?), comp
 
 This is a hobby robotics project for cat entertainment. Built with love and some fear of cats! For those who enjoy teaching AI to play games in the physical world.
 
-Disclaimer: Never leave this car unattended around cats or people. The rat in rat-racer is intentional - it is also good for catching rats when needed!
+**Disclaimer:** Never leave this car unattended around cats or people. The rat in rat-racer is intentional - it is also good for catching rats when needed!
