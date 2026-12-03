@@ -1,6 +1,6 @@
 # Rat Racer - Self-Driving Cat Catcher 🐭
 
-A small autonomous vehicle that uses reinforcement learning to chase and catch cats. Built with cost-conscious, safety-first design principles.
+A small autonomous vehicle that uses reinforcement learning to avoid being caught by cats. Built with cost-conscious, safety-first design principles.
 
 ## 📚 Documentation Location
 
