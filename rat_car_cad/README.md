@@ -1,38 +1,52 @@
-# Rat car CAD (parametric starter, CadQuery)
+# Rat car CAD v2 (parametric, CadQuery)
 
 Units mm; X forward, Y left, Z up. `python rat_car_cad.py out` regenerates everything
-(about 40 s). Edit the PARAMETERS block at the top of `rat_car_cad.py`, then re-run.
-Needs: `pip install cadquery trimesh matplotlib` (the last two only for `render.py`).
+(about 2 min), `python render.py out` makes the preview images.
+Needs: `pip install cadquery trimesh matplotlib`. Edit the PARAMETERS block at the top
+of `rat_car_cad.py` when you have real parts.
 
 ## Printed parts (STL + STEP in `out/`)
 | Part | Notes |
 |---|---|
-| plate | Chassis plate, same footprint as the shell. Wheel notches, N20 motor cradles underneath, Pi standoffs, camera post, caster and shell screw holes, battery strap slots |
-| shell | 2.4 mm hollow dome with six screw posts, wheel-free walls, nape hole, refill hole, camera window, two sonar holes, rear food exit |
-| nape_pad | Flush plug that sits about 2 mm proud, retained by lips under the shell. Needs a soft spring or foam so it rests 1 mm above the switch |
-| nape_tower | Switch pedestal on the plate, pocket for a 12 mm tact switch |
-| hopper | Food insert, about 32 mL, 20 degree sloped floor, rear exit slot, servo landing pad |
-| gate_flap | Flap hinged at the top of the exit, swings 90 degrees to the rear without hitting anything (checked) |
-| refill_lid | Cut from the shell, so it matches the curve. Friction fit, no latch yet |
+| plate | Chassis plate with wheel notches, motor cradles, Pi standoffs, camera post, screw holes, and the food-tray base (ramp, bearing post, servo bracket wall) |
+| shell | Body dome, open at the front, 4 screw posts, nape hole, refill hole, rear food exit |
+| head | Separate piece: snout, round ears, nose bump, two sonar "eyes", forehead camera window, 2 screw posts, 5.8 mm sleeve that slides inside the body |
+| tray | Food tray, pivots on the servo shaft at the back. Tilts 60 degrees and pours out the rear |
+| refill_lid | Cut from the shell so it matches the curve. Friction fit, no latch |
+| nape_pad / nape_tower | Same as v1: pad plus switch pedestal |
 
-Print the shell upside down (open side up) if you can: no supports for the dome interior,
-except the screw posts. Use PETG or similar and 3 or more perimeters. Orient the plate flat.
+`tray_poured_pose.stl` is for viewing only (the tray tilted 60 degrees).
 
-## Assumed parts (green dummies, written as `ref_*.stl` when you run the script; check these against your parts)
-Pi 4 or 5 (85x56, 58x49 holes), 2 N20 gearmotors (12x10x24) with 43x12 mm wheels,
-HC-SR04 (45x20x15), Pi camera module (25x24x11.5, 21x12.5 holes), 12 mm tact switch,
-SG90 servo lying on its side, TB6612 driver (20x20x4), 77x40x20 battery pack under the
-plate, front ball caster (12 mm ball). Not modeled: wiring, screws, horn, tail, ears.
+## How the food pourer works
+1. Before a game, take off the lid and put a small portion in the tray (about 4 mL, roughly
+   5-8 pieces of kibble; the rear lip is 4 mm high so it stays put while driving).
+2. At the end of a game, the servo turns the tray 60 degrees (front end up). Kibble slides
+   back over the lip, down a short ramp and out of the slot in the rear wall.
+3. The servo returns to 0 degrees. The tray is not a hopper and has no gate, so nothing
+   can jam, and each game can pour only what you loaded.
+Servo angles: closed = 0 degrees, pour = 60 degrees (change TILT_DEG, and the servo
+angles in `config.py` of the control code).
+
+## Assumed parts (green dummies; `ref_*.stl` are written when you run the script)
+Pi 4 or 5 footprint (85x56), 2 small gearmotors (12x10x24) with 43x12 mm wheels, HC-SR04
+as the face, Pi camera module, 12 mm tact switch, SG90 (single-arm horn), TB6612 driver,
+77x40x20 battery under the plate, 12 mm ball caster. Your 12V "cheapest" motors are
+probably bigger: tell me their size and I will resize the cradles and wheel notches.
+Side sonars are NOT modeled yet.
 
 ## Fit check (run automatically)
-No interferences between any part and any dummy at the current dimensions.
+Zero interferences between printed parts and dummies. The tray was swept from 0 to 70
+degrees against the plate, shell, lid, servo and Pi: clean up to 45 degrees, under 1 mm^3
+touching at 60-70 degrees (the ramp edge).
 
-## Known gaps / things to verify with real parts
-- Servo horn, flap mounting and gate throw were only checked in CAD. Test with the servo
-  before putting a cat near it.
-- The sonar board top edge slightly blocks the bottom of the camera view. Move the camera
-  up a bit or use a smaller distance sensor.
-- Hopper slope and exit size (17 x 12 mm) assume kibble about 8-10 mm. Treats may jam.
-- Nape pad return spring, pad flange retention and lid latch are only roughed in.
-- Add a physical power switch and enclose all wiring. Round every outer edge before printing
-  if your cat will chew it.
+## Things to verify with real parts
+- Horn: it is modeled as a 13 mm disc. Glue or screw your SG90 horn to the tray's +Y wall
+  (two pilot holes and a screwdriver access hole are included).
+- The servo must reach 60 degrees reliably without stalling. Check with the tray empty first.
+- Kibble size matters: the exit slot is 17 mm wide and 13 mm tall.
+- The ears are 3 mm thick and fused to the head. They will break if a cat bites or claws
+  them hard, so thicken them (EAR_T) or leave them off. Round all edges, and remove the
+  nose bump if it comes loose.
+- Print the head and shell open side up. PETG or similar, 3 or more perimeters.
+- The camera lens window sits above the sonar eyes, and the sonar board top edge still
+  blocks a little of the camera's lower view.
