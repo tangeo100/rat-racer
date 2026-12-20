@@ -1,6 +1,6 @@
 # Rat Racer - Self-Driving Cat Catcher 🐭
 
-A small autonomous vehicle that uses reinforcement learning to avoid being caught by cats. Built with cost-conscious, safety-first design principles.
+A small autonomous vehicle that uses reinforcement learning to avoid being caught by cats. Built with cost-conscious, safety-first design principles and a simplified, 3D-printable RC-mouse enclosure.
 
 ## 📚 Documentation Location
 
@@ -9,18 +9,45 @@ All training documentation and workflow files are stored in:
 /Desktop/Agents/Coding/.opencode/state/plans/rat-racer-training-guide.md
 ```
 
-This keeps working repos clean while providing a central location for agent workflow outputs. The rat-racer repo README (this file) contains quick-reference training instructions.
+This keeps working repos clean while providing a central location for agent workflow outputs. The rat-racer repo README (this file) contains quick-reference training instructions and the current mechanical/CAD design spec.
 
 ## What You're Building
 
-A robot car equipped with:
-- 3 ultrasonic distance sensors for spatial awareness (front + 2 sides)
-- Computer vision camera for cat detection
-- Nape pressure sensor(s) for ON/OFF toggle and catch confirmation
-- Servo-operated food hatch to reward successful catches
-- RL agent (SAC policy) that learns when to chase, flee from walls, and position optimally
+A 3D-printable RC-mouse robot car equipped with:
+- **2-wheel differential drive** + low-friction rear skid/caster (no steering linkage or front wheels)
+- **Front camera "nose"** for cat detection
+- **3 flush-mounted ultrasonic distance sensors** for spatial awareness (front + 2 sides)
+- **Nape pressure sensor(s)** for ON/OFF toggle and catch confirmation
+- **Detachable Kong-style puzzle pod** held in a sealed rear tail dock by a servo-actuated locking pin; on catch, the pin retracts so the pod slides straight back for the cat to puzzle over
+- **Stepped rabbet + foam/TPU gasket seal** between the upper mouse shell and base chassis pan
+- **Bottom battery hatch** for quick 7.4V pack swaps without unsealing the main shell
+- **RL agent (SAC policy)** that learns when to chase, flee from walls, and position optimally
 
 Mission: Train the car to behave like a rat with good spatial awareness - detect obstacles in all directions, approach cats cautiously, and avoid crashing into walls.
+
+---
+
+## 3D-Printable Mechanical / CAD Design
+
+Generate all 4 parts in both **STEP** and **STL** formats using `build_rat_racer_cad.py`:
+
+```bash
+pip install cadquery
+python build_rat_racer_cad.py
+```
+
+| Part File | Role | Key Features |
+|-----------|------|--------------|
+| `rat_chassis.step / .stl` | Base chassis pan | Prints flat on Z=0; stepped rabbet perimeter lip, Raspberry Pi 5 M2.5 standoffs, 2-wheel drive slots (`WHEELBASE = 120 mm`), bottom battery hatch cutout, M3 thumb-screw bosses |
+| `rat_battery_hatch.step / .stl` | Bottom battery door | Flush belly access for 7.4V pack swaps with inner centering plug and M3 clearance holes |
+| `rat_shell.step / .stl` | RC-mouse upper shell | Lofted mouse dome trimmed flat at Z=0; nose camera aperture, flush HC-SR04 transducer pockets (front + 2 sides), dorsal nape sensor recess, sealed rear bulkhead with straight-back slide dock and `4.2 mm` SG90 locking-pin bore |
+| `rat_kong_pod.step / .stl` | Detachable puzzle pod | Slides straight back off the tail dock; blind locking-pin notch, hollow treat cavity, narrow dispensing aperture, and internal baffle rib (pair with optional TPU baffle insert) |
+
+### Print Notes (FDM, 0.4 mm nozzle)
+- **Material:** PETG (or PLA+ for early fit checks); `3–4` perimeters and `20–25%` gyroid infill.
+- **Layer height:** `0.2 mm` (`0.16 mm` on the Kong pod and rabbet seam for smoother sliding).
+- **Clearances:** `0.4 mm` slip fit (`CLEAR`) on sliding rails, rabbet seam, and sensor pockets; `3.0 mm` structural wall thickness (`WALL`).
+- **Orientation:** Print `rat_chassis`, `rat_battery_hatch`, and `rat_shell` flat rim-down on `Z = 0`.
 
 ---
 
@@ -32,16 +59,18 @@ This design uses ultrasonic HC-SR04 sensors because they are extremely cheap (~$
 
 | Component | Qty | Cost Each | Total | Notes |
 |-----------|-----|-----------|-------|-------|
-| HC-SR04 ultrasonic sensor | 3 | $3-5 | $9-15 | Front + 2 sides |
+| HC-SR04 ultrasonic sensor | 3 | $3-5 | $9-15 | Front + 2 sides (flush-mounted) |
 | Voltage divider resistors (1kOhm, 10kOhm) | - | $2-3 | $2-3 | For 5V to 3.3V conversion |
-| L298N or TB6612FNG motor driver | 1 | $6-8 | $6-8 | Controls motors |
-| DC continuous rotation motors (12V) | 2 | $5-8 | $10-16 | Small, approximately 1/8 HP |
-| Battery (7.4V LiPo or NiMH pack) | 1 | $12-20 | $12-20 | Match motor voltage |
-| Angular servo (for hatch) | 1 | $3-5 | $3-5 | Standard SG90 works |
+| TB6612FNG or L298N motor driver | 1 | $6-8 | $6-8 | TB6612FNG preferred for compact fit |
+| Compact DC gearmotors + drive wheels | 2 | $5-8 | $10-16 | 2-wheel differential drive (e.g., N20 / TT) |
+| Rear ball caster or skid | 1 | $1-3 | $1-3 | Low-friction rear support |
+| Battery (7.4V LiPo or NiMH pack) | 1 | $12-20 | $12-20 | Match motor voltage; swaps via bottom hatch |
+| Angular servo (for Kong pod release pin) | 1 | $3-5 | $3-5 | Standard SG90 works |
 | Tactile switches or FSR + comparator (nape) | 2-4 | $0.50-$8 | $1-15 | Side triggers and main catch sensor |
+| Foam/TPU gasket strip + M2.5/M3 hardware | - | $3-5 | $3-5 | Seals rabbet seam & bottom battery hatch |
 | Wiring, breadboard, connectors | - | - | $5-8 | Molex, JST, pins |
-| Chassis (PVC/acrylic/cardboard) | - | - | $5-10 | DIY preferred |
-| TOTAL | | | $43-79 | Varies by sourcing |
+| 3D-printed chassis, shell & Kong pod | - | - | $5-10 | PETG / PLA+ |
+| TOTAL | | | $47-87 | Varies by sourcing |
 
 ### Raspberry Pi Options
 
@@ -59,32 +88,32 @@ Strategy: Use Pi5 to train and test now, then transfer trained policy to cheap P
 
 ### Laptop Development Machine
 
-Install Python dependencies: pip install -r requirements-laptop.txt
+Install Python dependencies: `pip install -r requirements-laptop.txt`
 
-Run tests: python -m pytest -q
+Run tests: `python -m pytest -q`
 
-Train in simulator (compare with baseline): python train_sim.py --steps 200000 --out policy
+Train in simulator (compare with baseline): `python train_sim.py --steps 200000 --out policy`
 
 ### Raspberry Pi (Final Car or Test Rig)
 
-Install Pi camera libraries: sudo apt install python3-picamera2 python3-gpiozero python3-lgpio
+Install Pi camera libraries: `sudo apt install python3-picamera2 python3-gpiozero python3-lgpio`
 
-Create virtual environment: python3 -m venv --system-site-packages .venv && source .venv/bin/activate
+Create virtual environment: `python3 -m venv --system-site-packages .venv && source .venv/bin/activate`
 
-Install dependencies: pip install -r requirements-pi.txt
+Install dependencies: `pip install -r requirements-pi.txt`
 
-Scripted baseline for testing: python run_car.py
+Scripted baseline for testing: `python run_car.py`
 
-Load trained policy and explore (collect RL data): python run_car.py --policy policy.zip --explore
+Load trained policy and explore (collect RL data): `python run_car.py --policy policy.zip --explore`
 
 ### Transfer Between Machines
 
-1. Copy logs/ from Pi to laptop
-2. Run python finetune.py on laptop (add real episodes to buffer)
-3. Save updated model as policy_real.zip
-4. Copy policy_real.zip back to Pi for next iteration
+1. Copy `logs/` from Pi to laptop
+2. Run `python finetune.py` on laptop (add real episodes to buffer)
+3. Save updated model as `policy_real.zip`
+4. Copy `policy_real.zip` back to Pi for next iteration
 
-Important: Use matching library versions (torch, stable-baselines3, ultralytics) on both machines!
+Important: Use matching library versions (`torch`, `stable-baselines3`, `ultralytics`) on both machines!
 
 ---
 
@@ -99,19 +128,19 @@ Power and Emergency:
 Mechanical Safety:
 - Test with wheels off ground first to verify motor directions
 - Power motors separately from Pi, share common ground
-- Enclose wheels, wires, battery in protective housing
-- Secure servo linkage - no pinch points for cats/human fingers
+- Enclose wheels, wires, and battery inside the gasketed shell / bottom hatch
+- Secure the SG90 release-pin linkage inside the rear bulkhead - no pinch points for cats/human fingers
 
 Sensor Safety:
 - HC-SR04 ECHO pin outputs 5V - use voltage divider before connecting to Pi (3.3V max)
 - Forward-facing only with single sensor: adds approximately $2 parts, 1-minute wiring
 - Side sensors increase crash risk during sharp turns - calibrate carefully at first
 
-**Nape Sensor (ON/OFF Toggle)**:
+**Nape Sensor (ON/OFF Toggle & Pod Release)**:
 - The nape is a dual-purpose switch:
   * **Side sensors**: Owner squeezes to POWER ON the car
-  * **Main area sensor**: Cat bites to trigger "catch" and stop motors
-- When catch triggered: Motors stop -> wait -> open hatch -> release food -> reset
+  * **Main area sensor**: Cat bites/presses to trigger "catch", stop motors, and release the Kong pod
+- When catch triggered: Motors stop -> wait (`SETTLE_S`) -> retract SG90 locking pin -> cat pulls Kong pod straight back
 - Cover main sensor with chew-resistant pad (no small parts/exposed wires)
 - Tune side trigger force for owner squeeze vs accidental contact
 - Tune main trigger force to cat bite or pounce threshold (not just weight)
@@ -138,15 +167,15 @@ How It Works:
    - Recent actions (for smoothness)
 
 2. Action Space (2 values, -1 to 1):
-   - action[0] maps to throttle (wheel speed)
-   - action[1] maps to steer (left or right rotation)
+   - `action[0]` maps to throttle (wheel speed)
+   - `action[1]` maps to steer (left or right rotation)
 
 3. Reward Function:
-   - R_ALIVE (+0.05) for surviving each step
-   - R_ENGAGE (+0.10) when cat visible in optimal range
-   - R_BLOCKED (-0.2) if sonar detects obstacle
-   - R_CAUGHT (-10) negative reward on catch (terminal event)
-   - R_JERK (-0.02) for sudden action changes
+   - `R_ALIVE` (+0.05) for surviving each step
+   - `R_ENGAGE` (+0.10) when cat visible in optimal range
+   - `R_BLOCKED` (-0.2) if sonar detects obstacle
+   - `R_CAUGHT` (-10) negative reward on catch (terminal event)
+   - `R_JERK` (-0.02) for sudden action changes
 
 Training Pipeline:
 
@@ -163,21 +192,23 @@ Simulator Training -> Transfer to Real Car (Baseline)
 ## Game Flow
 
 ### Power On
-1. Owner squeezes side nape sensors (car has no separate power button)
-2. Car powers up with motors stopped, ready for detection
-3. System waits for cat to enter FOV
+1. Owner slides the filled Kong pod into the rear tail dock until the SG90 locking pin engages
+2. Owner squeezes side nape sensors (car has no separate power button)
+3. Car powers up with motors stopped, ready for detection
+4. System waits for cat to enter FOV
 
 ### Gameplay  
-4. Car chases cat while avoiding walls and obstacles
-5. Cat bites main nape area -> triggers catch event
-6. Motors stop, system waits briefly (safety timeout)
-7. Hatch servo opens and closes to release food
-8. Reset ready for next catch or next owner activation
+5. Car chases cat while avoiding walls and obstacles
+6. Cat bites/presses main nape area -> triggers catch event
+7. Motors stop, system waits briefly (`SETTLE_S`)
+8. SG90 retracts the locking pin so the Kong pod slides straight back off the tail
+9. Cat works the detached puzzle pod for treats (keeping kibble and saliva away from electronics)
+10. Re-dock the pod and reset for the next catch or owner activation
 
 Catch vs Fake Catch:
-- Hold-time detection (NAPE_HOLD_S = 0.05s) rejects accidental bumps
+- Hold-time detection (`NAPE_HOLD_S = 0.05s`) rejects accidental bumps
 - Single nape trigger allows false positives - consider dual sensors later
-- You manually approve or reject episodes via run_car.py prompt
+- Manually approve or reject episodes via `run_car.py` prompt
 
 ---
 
@@ -185,20 +216,20 @@ Catch vs Fake Catch:
 
 Measure Your Hardware:
 
-Add these measurements to config.py:
+Add these measurements to `config.py`:
 
-CAR_TOP = actual max speed in m/s - MEASURE!
-WHEELBASE = distance between motor centers in meters - MEASURE!
-SONAR_MAX_M = scale factor for sonar readings - CALIBRATE
-CATCH_RADIUS = catch trigger distance from cat center in meters - ADJUST
+`CAR_TOP` = actual max speed in m/s - MEASURE!
+`WHEELBASE` = distance between motor centers in meters - MEASURE! (`0.12` default)
+`SONAR_MAX_M` = scale factor for sonar readings - CALIBRATE
+`CATCH_RADIUS` = catch trigger distance from cat center in meters - ADJUST
 
 Camera Calibration:
 
-Simulator uses CAMERA_SIZE = (640, 480) but real detection resolution matters. YOLO inference at 320px vs 640px affects FPS and accuracy. Measure actual cat detection confidence threshold with your camera setup.
+Simulator uses `CAMERA_SIZE = (640, 480)` but real detection resolution matters. YOLO inference at 320px vs 640px affects FPS and accuracy. Measure actual cat detection confidence threshold with your camera setup.
 
 Control Loop Latency:
 
-Target is 10 Hz control frequency (CONTROL_HZ = 10). If latency logs show greater than 50ms average, consider lower resolution image processing, AI accelerator if available, or reduce to 5 Hz if needed (slower but safer).
+Target is 10 Hz control frequency (`CONTROL_HZ = 10`). If latency logs show greater than 50ms average, consider lower resolution image processing, AI accelerator if available, or reduce to 5 Hz if needed (slower but safer).
 
 ---
 
@@ -250,15 +281,14 @@ python run_car.py --policy baseline_policy.zip
 ```
 
 Hardware operation sequence:
-1. Squeeze nape sensors to power on car
+1. Dock Kong pod and squeeze nape sensors to power on car
 2. Wait for cat to enter camera field of view  
 3. Cat triggers catch event via main area sensor
-4. Motors stop, system waits for safety timeout (SETTLE_S = 1.0)
-5. Food hatch servo opens and closes to release reward
+4. Motors stop, system waits for safety timeout (`SETTLE_S = 1.0`)
+5. SG90 retracts locking pin; Kong pod slides straight back off the tail
 6. Press stop button or hold nape sensors to exit
 
-Episodes file as logs/*.npz for fine-tuning.
-```
+Episodes save as `logs/*.npz` for fine-tuning.
 
 ### Phase 4: Fine-Tune with Real Data
 
@@ -317,10 +347,10 @@ CONFIDENCE = 0.4           # Cat detection confidence threshold - lower to 0.3 i
 ```
 
 Measurement procedures:
-- CAR_TOP: Time car traveling 1 meter at full throttle on hardwood floor
-- WHEELBASE: Measure physical distance between left and right wheel motor centers
-- SONAR_MAX_M: Test maximum reliable sonar reading, calibrate with tape measurement
-- CATCH_RADIUS: Adjust based on observed catch trigger point during testing
+- `CAR_TOP`: Time car traveling 1 meter at full throttle on hardwood floor
+- `WHEELBASE`: Measure physical distance between left and right wheel motor centers
+- `SONAR_MAX_M`: Test maximum reliable sonar reading, calibrate with tape measurement
+- `CATCH_RADIUS`: Adjust based on observed catch trigger point during testing
 
 ---
 
@@ -355,10 +385,10 @@ SONAR_TRIG, SONAR_ECHO = 23, 24      # HC-SR04 trigger and echo pins
 STOP_DISTANCE_M = 0.20                # Obstacle avoidance threshold in meters
 NAPE_PIN = 21                         # Nape sensor GPIO pin (active LOW with comparator)
 NAPE_HOLD_S = 0.05                    # Minimum hold time to reject accidental bumps (seconds)
-SERVO_PIN = 18                        # Angular servo for food hatch control
-SERVO_CLOSED_DEG = 0                  # Servo closed position angle
-SERVO_OPEN_DEG = 90                   # Servo open position angle
-HATCH_OPEN_S = 1.0                    # Time to keep hatch open after catch release
+SERVO_PIN = 18                        # Angular servo for Kong pod release pin
+SERVO_LOCKED_DEG = 0                  # Pin engaged (pod locked in dock)
+SERVO_RELEASE_DEG = 90                # Pin retracted (pod slides straight back)
+RELEASE_HOLD_S = 1.0                  # Time to keep pin retracted after catch
 ```
 
 Stop control:
@@ -396,19 +426,19 @@ Camera detection:
 - Verify camera capture stream and YOLO model loading function correctly before testing
 
 RL policy performance:
-- Policy not improving after training sessions: Check reward structure in logic.py - catch penalty may be too harsh (-10 is terminal event)
+- Policy not improving after training sessions: Check reward structure in `logic.py` - catch penalty may be too harsh (-10 is terminal event)
 - Compare simulated versus real performance metrics to identify discrepancies  
 - Add exploration during initial episodes with `--explore` flag to encourage varied behaviors
 
 Training buffer requirements:
-- "No episode logs found" error: Collect real episodes first via run_car.py; ensure at least 500 steps minimum before attempting fine-tuning
+- "No episode logs found" error: Collect real episodes first via `run_car.py`; ensure at least 500 steps minimum before attempting fine-tuning
 - Training buffer too small warning: Collect more episodes - target 1,000+ total steps for stable fine-tuning results
 
 ---
 
 ### Code Structure Reference
 
-ratcar/ module structure:
+`ratcar/` module structure:
 ```
 ratcar/
 ├── config.py        # All tunables (motor speeds, pins, rewards)
@@ -418,6 +448,9 @@ ratcar/
 ├── sim.py           # 2D gymnasium environment for simulator training
 ├── policies.py      # Scripted baseline behavior and SAC policy loading
 └── __init__.py
+
+cad/
+└── build_rat_racer_cad.py  # CadQuery generator for STEP & STL parts
 
 tests/               # Unit tests for logic functions, config validation
 logs/                # Episode data storage (npz files for fine-tuning)
